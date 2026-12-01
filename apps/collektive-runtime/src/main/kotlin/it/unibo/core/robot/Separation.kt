@@ -6,6 +6,7 @@ import it.unibo.core.world.RobotPose
 
 /** The distance (in metres) under which a neighbour is too close and pushes the robot away. */
 const val SEPARATION_DISTANCE = 0.5
+
 /** How much the separation counts compared to the other forces that move the robot. */
 const val SEPARATION_WEIGHT = 1.5
 
