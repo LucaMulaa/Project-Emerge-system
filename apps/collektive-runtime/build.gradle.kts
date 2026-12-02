@@ -48,5 +48,5 @@ tasks.test {
 }
 
 application {
-    mainClass.set("it.unibo.demo.MainKt")
+    mainClass.set("it.unibo.demo.AllDemoKt")
 }

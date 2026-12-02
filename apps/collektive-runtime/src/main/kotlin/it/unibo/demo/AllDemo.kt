@@ -2,6 +2,7 @@ package it.unibo.demo
 
 import it.nicolasfarabegoli.mktt.MkttClient
 import it.unibo.core.aggregate.AggregateOrchestrator
+import it.unibo.core.aggregate.countRobotsPerIsland
 import it.unibo.core.flock.flock
 import it.unibo.core.loop.EnvironmentProvider
 import it.unibo.core.loop.updateLoop
@@ -10,6 +11,7 @@ import it.unibo.core.program.formationCommandOf
 import it.unibo.core.robot.Point
 import it.unibo.core.robot.toCommand
 import it.unibo.core.world.WorldSnapshot
+import it.unibo.mqtt.MqttAggregateActuator
 import it.unibo.mqtt.MqttEnvironmentProvider
 import it.unibo.mqtt.MqttMotorsActuator
 import kotlin.time.Duration.Companion.milliseconds
@@ -27,10 +29,12 @@ private const val DEFAULT_Y = 3.0
 private val ROUND_TIME = 100.milliseconds
 private const val DEFAULT_MOVERS = 3.0
 private const val DEFAULT_ARRIVAL = 1.0
+private const val ROUNDS_PER_LOG = 50
 
 /**
  * Waits for the program chosen in the dashboard: "flock" moves all the robots towards a waypoint,
  * "navGrad" moves some of them towards the chosen robot, anything else stops them.
+ * The robot counter always runs, so the dashboard shows how many robots are in each island.
  */
 fun main(): Unit = runBlocking {
     val client = MkttClient {
@@ -41,6 +45,7 @@ fun main(): Unit = runBlocking {
     val provider = MqttEnvironmentProvider(client)
     val subscriptions = provider.start(this)
     val motors = MqttMotorsActuator(client)
+    val counterJob = launch { runCounter(provider, client) }
     var programJob: Job? = null
     try {
         client.subscribe(FORMATION_TOPIC).collect { message ->
@@ -67,6 +72,7 @@ fun main(): Unit = runBlocking {
         }
     } finally {
         withContext(NonCancellable) {
+            counterJob.cancelAndJoin()
             programJob?.cancelAndJoin()
             motors.stopAll()
             client.unsubscribe(FORMATION_TOPIC)
@@ -130,5 +136,31 @@ private suspend fun runNavGrad(
             }
         },
         actuator = motors,
+    )
+}
+
+/**
+ * Counts the robots of each island on the update loop and
+ * publishes the count on /aggregate/<id>, until it is cancelled.
+ */
+private suspend fun runCounter(provider: EnvironmentProvider, client: MkttClient) {
+    var current = WorldSnapshot(emptyMap(), emptyMap())
+    val orchestrator = AggregateOrchestrator(
+        neighborsOf = { id -> current.neighborsOf(id) },
+        program = { countRobotsPerIsland() },
+    )
+    var round = 0
+    updateLoop(
+        period = ROUND_TIME,
+        provider = provider,
+        tick = { world ->
+            current = world
+            orchestrator.tick(world.robots)
+        },
+        actuator = MqttAggregateActuator(client, program = "counter"),
+        boundary = { world ->
+            if (round % ROUNDS_PER_LOG == 0) println("round $round: ${world.robots.size} robots")
+            round++
+        },
     )
 }
