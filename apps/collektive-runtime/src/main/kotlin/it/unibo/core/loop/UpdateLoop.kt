@@ -18,6 +18,12 @@ fun interface Actuator<A> {
     suspend fun act(id: String, actuation: A)
 }
 
+/** Sends the first half of each actuation with [first] and the second half with [second]. */
+fun <A, B> both(first: Actuator<A>, second: Actuator<B>): Actuator<Pair<A, B>> = Actuator { id, (a, b) ->
+    first.act(id, a)
+    second.act(id, b)
+}
+
 /** Shows the world to a human (log, GUI, ...). */
 fun interface Boundary {
     /** Shows [world]. */
