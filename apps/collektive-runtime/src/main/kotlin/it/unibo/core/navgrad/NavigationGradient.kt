@@ -15,33 +15,32 @@ import it.unibo.core.world.RobotPose
 private const val NAV_WEIGHT = 1.0
 
 /**
- * A neighbour as this robot sees it.
+ * A neighbour as a possible next step towards the source.
  *
  * @property pose where the neighbour is.
- * @property distanceToSource how far the neighbour is from the source.
+ * @property distanceThrough how far the source is from this robot, going through the neighbour.
  */
-data class NeighborValue(val pose: RobotPose, val distanceToSource: Double)
+private data class Step(val pose: RobotPose, val distanceThrough: Double)
 
 /**
- * The gradient of the distance from the source as seen by [me], whose distance is [myValue]:
- * the average of the slopes towards each of the [neighbors], pointing to where the distance goes down.
- * Neighbours on the same spot or with an infinite distance are ignored.
+ * Adds to the direction [nav] the [push] of the robots that are too close.
+ * When the push holds the robot back (a robot in its way), the part that holds it back is also
+ * turned into a push to the side, away from the other robot (to the left if it is exactly in front):
+ * the robot goes around it instead of stopping behind it.
  */
-fun gradient(me: RobotPose, myValue: Double, neighbors: List<NeighborValue>): Vector {
-    if (neighbors.isEmpty()) return ZERO
-    val contributions = neighbors.map {
-        val dir = it.pose.position - me.position
-        val dist = dir.length
-        val diff = myValue - it.distanceToSource
-        if (dist == 0.0 || !diff.isFinite()) ZERO else dir.normalized() * (diff / dist)
-    }
-    return contributions.fold(ZERO, Vector::plus) / neighbors.size.toDouble()
+fun avoid(nav: Vector, push: Vector): Vector {
+    val holdBack = -(push dot nav)
+    if (holdBack <= 0.0) return nav + push
+    val left = nav.turnedLeft()
+    val side = if (push dot left < 0.0) left * -1.0 else left
+    return nav + push + side * holdBack
 }
 
 /**
  * Runs the navigation gradient for this robot and returns its velocity.
  * The source and the relays stay still and build the distance field;
- * the movers go down the gradient and stop within [arrivalRadius] of the source.
+ * each mover heads for the neighbour its distance goes through (the next step down the gradient),
+ * goes around the robots in its way, and stops within [arrivalRadius] of the source.
  */
 fun Aggregate<String>.navGrad(pose: RobotPose, isSource: Boolean, isMover: Boolean, arrivalRadius: Double): Vector {
     val poses = neighboring(pose)
@@ -51,17 +50,17 @@ fun Aggregate<String>.navGrad(pose: RobotPose, isSource: Boolean, isMover: Boole
 
     val shared = if (isMover) Double.POSITIVE_INFINITY else toSource
 
-    val potential = metric.alignedMapValues(neighboring(shared)) { d, v -> d + v }
-    val throughNeighbors = potential.neighbors.values.list.minOrNull() ?: Double.POSITIVE_INFINITY
-    val myValue = if (isMover) throughNeighbors else shared
-
-    val neighbors: List<NeighborValue> = poses
-        .alignedMapValues(neighboring(myValue)) { p, v -> NeighborValue(p, v) }
+    val steps: List<Step> = poses
+        .alignedMapValues(metric.alignedMapValues(neighboring(shared)) { d, v -> d + v }) { p, v -> Step(p, v) }
         .neighbors.values.list
+    val next = steps.filter { it.distanceThrough.isFinite() }.minByOrNull { it.distanceThrough }
+    val myValue = if (isMover) next?.distanceThrough ?: Double.POSITIVE_INFINITY else shared
 
     if (!isMover || myValue < arrivalRadius) return ZERO
 
-    val nav = gradient(pose, myValue, neighbors).normalized()
-    val sep = separation(pose, neighbors.map { it.pose })
-    return (nav * NAV_WEIGHT + sep * SEPARATION_WEIGHT).limitedTo(MAX_SPEED)
+    // Not the average of the slopes towards every neighbour: with many neighbours far away they can
+    // cancel out, and the robot spins on the spot following the noise (seen in the simulator, 2026-12-04).
+    val nav = next?.let { (it.pose.position - pose.position).normalized() } ?: ZERO
+    val sep = separation(pose, steps.map { it.pose })
+    return avoid(nav * NAV_WEIGHT, sep * SEPARATION_WEIGHT).limitedTo(MAX_SPEED)
 }

@@ -24,6 +24,12 @@ data class Vector(val x: Double, val y: Double) {
     /** This vector divided by [num]. */
     operator fun div(num: Double): Vector = Vector(x / num, y / num)
 
+    /** The dot product of this vector and [other]: positive if they point the same way, negative if opposite. */
+    infix fun dot(other: Vector): Double = x * other.x + y * other.y
+
+    /** This vector turned by 90 degrees counterclockwise (to its left). */
+    fun turnedLeft(): Vector = Vector(-y, x)
+
     /** This vector, but with length 1 (or [ZERO] if it has no length). */
     fun normalized(): Vector = if (length == 0.0) ZERO else Vector(x / length, y / length)
 
@@ -35,6 +41,9 @@ data class Vector(val x: Double, val y: Double) {
             return this
         }
     }
+
+    /** This vector as "(x, y)", for logs. */
+    override fun toString(): String = "($x, $y)"
 
     /** Constant of vector. */
     companion object {
