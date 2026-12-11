@@ -48,6 +48,13 @@ export const it: TranslationDictionary = {
     loading: "Vicinato…",
     unreachable: "Servizio del vicinato non raggiungibile",
   },
+  robotCount: {
+    ariaLabel: "Numero di robot",
+    add: "Aggiungi un robot",
+    removeThis: (robotId: string) => `Togli il robot ${robotId}`,
+    count: (count: number) => `${count} robot`,
+    failed: "Comando non inviato al simulatore",
+  },
   sidebar: {
     liveFleet: "Flotta live",
     robots: "Robot",
@@ -65,7 +72,7 @@ export const it: TranslationDictionary = {
     stopped: "Fermo",
     motoring: (left: string, right: string) => `S ${left} · D ${right}`,
     battery: "Batteria",
-    counter: "Counter",
+    output: "Output",
     packVoltage: "Tensione pacco",
     current: "Corrente",
     chargerTemp: "Temperatura caricatore",
@@ -210,6 +217,18 @@ export const it: TranslationDictionary = {
         label: "Linea sinusoidale",
         description: "I robot mantengono una linea oscillando su un'onda sinusoidale che si propaga lungo la linea.",
       },
+      counter: {
+        label: "Counter",
+        description: "Collektive: i robot si contano, leader scelto autonomamente.",
+      },
+      flock: {
+        label: "Flock",
+        description: "Collektive: i robot si muovono insieme verso un punto, senza leader.",
+      },
+      navGrad: {
+        label: "Gradiente di navigazione",
+        description: "Collektive: i robot si muovono verso un target.",
+      },
       stop: {
         label: "Stop",
         description: "Ogni robot mantiene la posizione attuale.",
@@ -235,6 +254,10 @@ export const it: TranslationDictionary = {
       interDistanceSquare: "Passo griglia",
       interDistanceVertical: "Distanza tra robot",
       scaleHeart: "Dimensione cuore",
+      waypointX: "Punto x",
+      waypointY: "Punto y",
+      movers: "Robot che si muovono",
+      arrivalRadius: "Raggio di arrivo",
     },
   },
   configPage: {

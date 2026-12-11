@@ -4,6 +4,7 @@ import {
   FormationCommandSchema,
   NeighborsSchema,
   MotorConfigurationSchema,
+  RobotRosterSchema,
   isDeviceId,
   type ArucoMap,
   type FormationCommand,
@@ -100,7 +101,7 @@ export const TelemetrySchema = z.object({
 
 export const AggregateSchema = z.object({
   program: z.string(),
-  value: finiteNumber,
+  value: z.union([finiteNumber, z.string()]),
 });
 
 export type Pose = z.infer<typeof PoseSchema>;
@@ -126,7 +127,8 @@ export type InboundMessage =
   | { kind: "motor-config"; payload: MotorConfiguration }
   | { kind: "aruco-map"; payload: ArucoMap }
   | { kind: "aggregate"; deviceId: string; payload: Aggregate }
-  | { kind: "formation"; payload: FormationCommand };
+  | { kind: "formation"; payload: FormationCommand }
+  | { kind: "robot-roster"; payload: string[] };
 
 function parseDeviceTopic(topic: string, prefix: "/pose/" | "/telemetry/" | "/imu/" | "/neighbors/" | "/aggregate/",): string | null {
   if (!topic.startsWith(prefix)) {
@@ -183,6 +185,11 @@ export function parseInboundMqttMessage(topic: string, payload: unknown): Inboun
   if (topic === "/config/formation") {
     const parsed = FormationCommandSchema.safeParse(payload);
     return parsed.success ? { kind: "formation", payload: parsed.data } : null;
+  }
+
+  if (topic === "/config/robots") {
+    const parsed = RobotRosterSchema.safeParse(payload);
+    return parsed.success ? { kind: "robot-roster", payload: parsed.data.ids } : null;
   }
 
   return null;

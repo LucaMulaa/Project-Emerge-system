@@ -46,6 +46,13 @@ export type TranslationDictionary = {
     loading: string;
     unreachable: string;
   };
+  robotCount: {
+    ariaLabel: string;
+    add: string;
+    removeThis: (robotId: string) => string;
+    count: (count: number) => string;
+    failed: string;
+  };
   sidebar: {
     liveFleet: string;
     robots: string;
@@ -63,7 +70,7 @@ export type TranslationDictionary = {
     stopped: string;
     motoring: (left: string, right: string) => string;
     battery: string;
-    counter: string;
+    output: string;
     packVoltage: string;
     current: string;
     chargerTemp: string;
