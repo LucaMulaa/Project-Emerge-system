@@ -1,5 +1,7 @@
 package it.unibo.core.flock
 
+import kotlin.math.cos
+import kotlin.math.sin
 import kotlin.math.sqrt
 
 /** A 2D vector, in metres (positions) or metres per second (velocities).
@@ -29,6 +31,9 @@ data class Vector(val x: Double, val y: Double) {
 
     /** This vector turned by 90 degrees counterclockwise (to its left). */
     fun turnedLeft(): Vector = Vector(-y, x)
+
+    /** This vector turned by [angle] radians counterclockwise. */
+    fun rotated(angle: Double): Vector = Vector(x * cos(angle) - y * sin(angle), x * sin(angle) + y * cos(angle))
 
     /** This vector, but with length 1 (or [ZERO] if it has no length). */
     fun normalized(): Vector = if (length == 0.0) ZERO else Vector(x / length, y / length)
